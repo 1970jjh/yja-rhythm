@@ -8,12 +8,14 @@ const BEATS_PER_STAGE = 8;
 const MS_PER_BEAT = (60 / BPM) * 1000;
 const STAGE_DURATION_MS = MS_PER_BEAT * BEATS_PER_STAGE;
 
+const AUDIO_URL = "https://cdn.jsdelivr.net/gh/1970jjh/yja-rhythm@main/rhythm.m4a";
+
 const App: React.FC = () => {
   const [status, setStatus] = useState<GameStatus>(GameStatus.IDLE);
   const [selectedSet, setSelectedSet] = useState<GameSet>(GAME_SETS[0]);
   const [currentStageIdx, setCurrentStageIdx] = useState(0);
   const [countdown, setCountdown] = useState(3);
-  const audioRef = useRef<HTMLIFrameElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
   // Fix: Use ReturnType<typeof setTimeout> instead of NodeJS.Timeout for browser compatibility
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -25,6 +27,10 @@ const App: React.FC = () => {
   const resetGame = () => {
     // Fix: Use clearTimeout instead of clearInterval since timerRef holds a timeout ID from updateStage
     if (timerRef.current) clearTimeout(timerRef.current);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
     setStatus(GameStatus.IDLE);
     setCurrentStageIdx(0);
   };
@@ -48,17 +54,27 @@ const App: React.FC = () => {
   useEffect(() => {
     if (status === GameStatus.PLAYING) {
       setCurrentStageIdx(0);
+
+      // Play background music
+      if (audioRef.current) {
+        audioRef.current.currentTime = 0;
+        audioRef.current.play().catch(err => console.log("Audio play failed:", err));
+      }
+
       const startTime = Date.now();
-      
+
       const updateStage = () => {
         const elapsed = Date.now() - startTime;
         const stage = Math.floor(elapsed / STAGE_DURATION_MS);
-        
+
         if (stage < selectedSet.stages.length) {
           setCurrentStageIdx(stage);
           timerRef.current = setTimeout(updateStage, 100);
         } else {
           setStatus(GameStatus.FINISHED);
+          if (audioRef.current) {
+            audioRef.current.pause();
+          }
         }
       };
 
@@ -145,14 +161,6 @@ const App: React.FC = () => {
             ))}
           </div>
 
-          {/* Audio Player (Hidden) */}
-          <iframe
-            ref={audioRef}
-            className="hidden"
-            src={`https://www.youtube.com/embed/f6GLEbQDiHM?autoplay=1&controls=0`}
-            allow="autoplay"
-          ></iframe>
-
           <div className="grid grid-cols-3 w-full px-10 items-center">
              <div className="flex justify-start">
                <img src="https://api.iconify.design/noto:megaphone.svg" className="w-16 h-16 transform -rotate-12" alt="megaphone" />
@@ -190,6 +198,9 @@ const App: React.FC = () => {
           </div>
         </>
       )}
+
+      {/* Audio Player (Hidden - always rendered for ref access) */}
+      <audio ref={audioRef} src={AUDIO_URL} preload="auto" className="hidden" />
     </div>
   );
 };
