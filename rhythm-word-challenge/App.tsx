@@ -61,25 +61,32 @@ const App: React.FC = () => {
         audioRef.current.play().catch(err => console.log("Audio play failed:", err));
       }
 
-      const startTime = Date.now();
+      // Wait 5 seconds after music starts, then begin the game
+      const MUSIC_INTRO_DELAY = 5000;
 
-      const updateStage = () => {
-        const elapsed = Date.now() - startTime;
-        const stage = Math.floor(elapsed / STAGE_DURATION_MS);
+      const startGameAfterDelay = setTimeout(() => {
+        const startTime = Date.now();
 
-        if (stage < selectedSet.stages.length) {
-          setCurrentStageIdx(stage);
-          timerRef.current = setTimeout(updateStage, 100);
-        } else {
-          setStatus(GameStatus.FINISHED);
-          if (audioRef.current) {
-            audioRef.current.pause();
+        const updateStage = () => {
+          const elapsed = Date.now() - startTime;
+          const stage = Math.floor(elapsed / STAGE_DURATION_MS);
+
+          if (stage < selectedSet.stages.length) {
+            setCurrentStageIdx(stage);
+            timerRef.current = setTimeout(updateStage, 100);
+          } else {
+            setStatus(GameStatus.FINISHED);
+            if (audioRef.current) {
+              audioRef.current.pause();
+            }
           }
-        }
-      };
+        };
 
-      timerRef.current = setTimeout(updateStage, 0);
+        timerRef.current = setTimeout(updateStage, 0);
+      }, MUSIC_INTRO_DELAY);
+
       return () => {
+        clearTimeout(startGameAfterDelay);
         if (timerRef.current) clearTimeout(timerRef.current);
       };
     }
